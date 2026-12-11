@@ -8,7 +8,7 @@
 | Thành viên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|
 | Nguyễn Thành Danh | 2A202603493 | Infra & Sweep Lead | Host `Qwen/Qwen3-VL-4B-Instruct` (4-bit) trên Colab T4 qua `src/Colab_Host_Qwen3_VL_4B_T4.ipynb` + ngrok; hoàn thiện `find_sweet_spot` (`src/lab25/sweep.py`); chạy Bước 4 Token-Budget Sweep (`submission/token_sweep.csv`) và viết mục 3. |
-| Trần Xuân Trường | 2A202603617 | Data & Probe Lead | Hoàn thiện geometry, dataset/gold, probe/converter với AI hỗ trợ; phối hợp Core Lead ở box_errors; bổ sung mục 1–2. |
+| Trần Xuân Trường | 2A202603617 | Data & Probe Lead | Chuẩn bị và chuẩn hóa 13 ảnh; gán, kiểm tra gold; hoàn thiện IoU, kiểm tra box/prediction và Wilson CI; chạy probe thật, xác nhận `norm1000/xyxy` và hoàn thiện converter; viết mục 1–2 của report. Có AI hỗ trợ; phối hợp Core Lead ở `box_errors`. |
 | Hồ Quốc Toản | 2A202603668 | Core Pipeline Lead | Viết enforce_consistency, norm1000_to_pixels, draw_overlay (và box_errors phối hợp Data Lead) với AI hỗ trợ; chạy main + overlays trên endpoint thật; soạn mục 7. |
 | Đỗ Hoàng Phúc | 2A202603652 | Stress Test & QA Lead | Viết `DEFENDED_SYSTEM_PROMPT` (Zero-Trust), chạy `stress`, `overlays`, `report` trên endpoint thật; viết mục 5, 6, 8 và rà soát QA trước khi nộp. |
 

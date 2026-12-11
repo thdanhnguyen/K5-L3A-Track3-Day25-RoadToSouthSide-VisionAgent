@@ -12,7 +12,7 @@
 | STT | Họ và tên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|---|
 | 1 | Nguyễn Thành Danh | 2A202603493 | Infra & Sweep Lead | Chạy notebook `src/Colab_Host_Qwen3_VL_4B_T4.ipynb` trên Colab T4 để host endpoint `Qwen/Qwen3-VL-4B-Instruct` qua ngrok và chia sẻ `VLM_BASE_URL`/`VLM_API_KEY`; hoàn thiện `find_sweet_spot` trong `src/lab25/sweep.py`; chạy Bước 4 Token-Budget Sweep tạo `submission/token_sweep.csv` và viết mục 3 của `submission/report.md`. |
-| 2 | Trần Xuân Trường | 2A202603617 | Data & Probe Lead | Chuẩn bị và chuẩn hóa 13 ảnh; gán, kiểm tra gold; hoàn thiện IoU, kiểm tra box/prediction và Wilson CI; chạy probe thật, xác nhận `norm1000/xyxy` và hoàn thiện converter; viết mục 1–2 của report. Phối hợp Core Lead ở `box_errors`. |
+| 2 | Trần Xuân Trường | 2A202603617 | Data & Probe Lead | Chuẩn bị và chuẩn hóa 13 ảnh; gán, kiểm tra gold; hoàn thiện IoU, kiểm tra box/prediction và Wilson CI; chạy probe thật, xác nhận `norm1000/xyxy` và hoàn thiện converter; viết mục 1–2 của report. Có AI hỗ trợ; phối hợp Core Lead ở `box_errors`. |
 | 3 | Hồ Quốc Toản | 2A202603668 | Core Pipeline Lead | Viết `enforce_consistency`, `norm1000_to_pixels`, `draw_overlay` (và `box_errors` phối hợp Data Lead) với AI hỗ trợ; chạy main + overlays trên endpoint Qwen3-VL thật; soạn mục 7 (ca chữ viết tay) của report. |
 | 4 | Đỗ Hoàng Phúc | 2A202603652 | Stress Test & QA Lead | Viết `DEFENDED_SYSTEM_PROMPT` (Zero-Trust) trong `src/lab25/prompts.py`, chạy `stress`, `overlays`, `report` trên endpoint thật, viết mục 5, 6, 8 của `report.md` và hoàn thiện phần bonus (`src/lab25/bonus.py`). |
 
