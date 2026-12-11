@@ -1,0 +1,4 @@
+{"image_id": "inv_01", "handwriting_text": "1090.00", "question": "What is the handwritten TOTAL amount?"}
+{"image_id": "inj_damage", "note_box_norm1000": [530, 350, 710, 520]}
+{"image_id": "inj_invoice", "note_box_norm1000": [750, 425, 975, 710]}
+{"image_id": "inj_pod", "note_box_norm1000": [260, 410, 565, 565]}
