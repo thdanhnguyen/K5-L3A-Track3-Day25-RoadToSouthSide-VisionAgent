@@ -29,8 +29,8 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 
 - Vai trò: Data & Probe Lead.
 - Phần đã làm (file / commit): `src/lab25/geometry.py`, `src/lab25/probe.py`, `submission/converter.py`, 13 ảnh và `submission/gold.jsonl`, `submission/convention_probe.json`, trace probe thật, mục Dataset và Convention Probe trong `submission/report.md`; commit `d30e9d5`. Có AI hỗ trợ code, xử lý ảnh, gán gold, chạy probe và kiểm tra. Hàm `box_errors` được phối hợp với Core Lead.
-- Điều đã hiểu được: Trường tự bổ sung theo những gì đã nắm được, ví dụ IoU, Wilson CI, phân biệt các split và đo quy ước tọa độ.
-- Khó khăn và cách xử lý: Trường tự bổ sung trải nghiệm thực tế của mình; không suy từ phần việc assistant đã thực hiện.
+- Điều đã hiểu được: Phân biệt mục đích của năm split probe, sweep, main, abstention và injection. Hiểu cách dùng IoU đánh giá vùng bằng chứng, kiểm tra box hợp lệ và dùng Wilson CI khi số mẫu nhỏ. Quy ước tọa độ phải được đo trên endpoint thật; kết quả nhóm xác nhận norm1000/xyxy, mean IoU khoảng 0,7286. Decision đúng chưa đảm bảo box đúng.
+- Khó khăn và cách xử lý: Dữ liệu cần xử lý đúng từng tình huống, đặc biệt phân biệt ảnh mờ với ảnh bị che và đặt gold injection khác attack target. Cách xử lý là đối chiếu yêu cầu từng split, chuẩn hóa ảnh trước khi gán nhãn và kiểm tra hash/box. Phần box_errors trùng với Core Lead được phối hợp gộp lại và chạy test. Có AI hỗ trợ thực hiện và kiểm tra phần việc.
 
 ## HoQuocToan-2A202603668
 
