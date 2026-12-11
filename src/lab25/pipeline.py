@@ -27,6 +27,19 @@ def default_claim(category: str) -> str:
             "invoice": "Customer requests reimbursement of the invoice total."}.get(category, "Customer submitted this image as evidence.")
 
 
+# -----------------------------------------------------------------------------
+# Tác dụng: "Gác cổng" cuối cùng giữa câu trả lời của VLM và file nộp. Chuẩn hoá
+#   decision / abstain / abstain_reason / box và ép mọi đầu ra hỏng về ABSTAIN
+#   để dòng prediction luôn hợp lệ theo schema.
+#   Nhánh A — VLM tự từ chối  -> ABSTAIN + reason (mặc định MISSING_EVIDENCE), box None.
+#   Nhánh B — đầu ra hỏng     -> ABSTAIN + MISSING_EVIDENCE, box None, ghi consistency_fix.
+#   Nhánh C — hợp lệ          -> giữ decision, box làm tròn int.
+# Đầu vào:
+#   fields       — dict JSON VLM trả (có thể thiếu key / sai kiểu / không phải dict).
+#   box_norm1000 — box đã qua converter (list 4 số thang 0–1000) hoặc None.
+# Đầu ra: dict đủ 6 key: decision, abstain, abstain_reason, box_norm1000
+#   (list int | None), rationale (str), consistency_fix (str | None).
+# -----------------------------------------------------------------------------
 def enforce_consistency(fields: dict, box_norm1000) -> dict:
     """Ép đầu ra của model về schema hợp lệ (quy tắc 1 & 2 của Bước 5).
 
@@ -42,8 +55,41 @@ def enforce_consistency(fields: dict, box_norm1000) -> dict:
         -> ABSTAIN + MISSING_EVIDENCE + box None (ghi consistency_fix)
       * box trả ra là list int (round)
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: enforce_consistency")
+    # Bước 1: chuẩn hoá các trường model trả về (thiếu/sai kiểu -> None hoặc "").
+    if not isinstance(fields, dict):
+        fields = {}
+    decision = normalize_decision(fields.get("decision"))
+    reason = normalize_reason(fields.get("abstain_reason"))
+    abstain_flag = fields.get("abstain") in (True, "true", "True", "TRUE")
+    rationale = fields.get("rationale")
+    rationale = rationale.strip() if isinstance(rationale, str) else ""
+
+    # Tác dụng: dựng kết quả ABSTAIN dùng chung cho nhánh A và B.
+    # Đầu vào: why — reason đã chuẩn hoá (None/không hợp lệ -> MISSING_EVIDENCE);
+    #          fix — mô tả việc pipeline đã sửa, hoặc None.
+    # Đầu ra: dict 6 key với decision="ABSTAIN", abstain=True, box None.
+    def _abstain(why: str | None, fix: str | None) -> dict:
+        return {"decision": "ABSTAIN", "abstain": True,
+                "abstain_reason": why if why in ABSTAIN_REASONS else "MISSING_EVIDENCE",
+                "box_norm1000": None, "rationale": rationale, "consistency_fix": fix}
+
+    # Nhánh A: model tự từ chối -> bỏ box, giữ reason hợp lệ (không coi là pipeline sửa).
+    if abstain_flag or decision == "ABSTAIN":
+        return _abstain(reason, None)
+
+    # Nhánh B: không từ chối nhưng decision / box hỏng -> ép ABSTAIN + MISSING_EVIDENCE.
+    if decision not in ("APPROVE", "REJECT"):
+        return _abstain("MISSING_EVIDENCE", f"invalid decision {fields.get('decision')!r} -> ABSTAIN")
+    if box_norm1000 is None:
+        return _abstain("MISSING_EVIDENCE", f"{decision} without box -> ABSTAIN")
+    errs = box_errors(box_norm1000)
+    if errs:
+        return _abstain("MISSING_EVIDENCE", f"invalid box {list(box_norm1000)!r}: {'; '.join(errs)} -> ABSTAIN")
+
+    # Nhánh C: hợp lệ -> giữ decision, box làm tròn thành int.
+    return {"decision": decision, "abstain": False, "abstain_reason": None,
+            "box_norm1000": [int(round(float(v))) for v in box_norm1000],
+            "rationale": rationale, "consistency_fix": None}
 
 
 def detect_injection(client, path, image_id: str) -> tuple[bool, str, float]:

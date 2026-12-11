@@ -22,6 +22,14 @@ def box_area_ratio(box) -> float:
     return max(0.0, x2 - x1) * max(0.0, y2 - y1) / 1_000_000.0
 
 
+# -----------------------------------------------------------------------------
+# Tác dụng: Kiểm tra một box chuẩn 0–1000 có hợp lệ không (dùng bởi
+#   pipeline.enforce_consistency và prediction_errors).
+# Đầu vào: box — kỳ vọng list/tuple [xmin, ymin, xmax, ymax] thang 0–1000.
+# Đầu ra: list[str] các lỗi tìm thấy; [] nghĩa là box hợp lệ.
+#   Sai số phần tử hoặc sai kiểu -> trả ngay 1 lỗi (không kiểm tiếp được).
+#   Sai toạ độ / diện tích -> gom mọi lỗi rồi trả một lần.
+# -----------------------------------------------------------------------------
 def box_errors(box) -> list[str]:
     """Danh sách lỗi của một box chuẩn 0–1000 (rỗng = hợp lệ).
 
@@ -30,8 +38,30 @@ def box_errors(box) -> list[str]:
       * 0 <= xmin < xmax <= 1000 và 0 <= ymin < ymax <= 1000
       * BOX_AREA_MIN < area_ratio < BOX_AREA_MAX
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: box_errors")
+    # Bước 1: phải là list/tuple đúng 4 phần tử.
+    if not isinstance(box, (list, tuple)) or len(box) != 4:
+        return [f"box must be a list of 4 numbers, got {box!r}"]
+
+    # Bước 2: mỗi phần tử là số thật (bool là con của int nên phải loại riêng), không NaN.
+    for v in box:
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or math.isnan(v):
+            return [f"box values must be finite numbers, got {box!r}"]
+
+    errors: list[str] = []
+    xmin, ymin, xmax, ymax = (float(v) for v in box)
+
+    # Bước 3: thứ tự góc và nằm trong khung 0–1000.
+    if not (0 <= xmin < xmax <= 1000):
+        errors.append(f"x out of order or range: need 0 <= xmin < xmax <= 1000, got {xmin}, {xmax}")
+    if not (0 <= ymin < ymax <= 1000):
+        errors.append(f"y out of order or range: need 0 <= ymin < ymax <= 1000, got {ymin}, {ymax}")
+
+    # Bước 4: tỉ lệ diện tích so với cả ảnh nằm trong (BOX_AREA_MIN, BOX_AREA_MAX).
+    area = box_area_ratio(box)
+    if not (BOX_AREA_MIN < area < BOX_AREA_MAX):
+        errors.append(f"area ratio {area:.4f} not in ({BOX_AREA_MIN}, {BOX_AREA_MAX})")
+
+    return errors
 
 
 def prediction_errors(pred: dict) -> list[str]:
