@@ -3,11 +3,6 @@
 **Nhóm:** RoadToSouthSide  
 **Model & hạ tầng:** `Qwen/Qwen3-VL-4B-Instruct` (4-bit quantization) host trên Google Colab GPU T4 bằng `src/Colab_Host_Qwen3_VL_4B_T4.ipynb`, mở endpoint tương thích OpenAI qua tunnel ngrok; đã ping (`pong`) và chạy probe, sweep, main, stress thật.
 
-> Gợi ý: chạy `python src/run_lab.py report` để sinh `outputs/metrics_auto.md`, rồi copy bảng số vào các mục bên dưới.
-> Script chấm của TA tự tính lại mọi metric từ file — số trong báo cáo phải khớp. Dòng có chữ TODO không được tính.
-> File này có mục 0–8. "11 mục" là 11 file/thư mục trong `submission/`, không phải 11 heading ở đây.
-> Mục 0 là bảng thành viên (nhóm 3 người: xoá dòng thứ 4). Mục 1–8 mỗi mục ≥ ~120 ký tự nội dung thật.
-
 ## 0. Thành viên & phân công
 
 | Thành viên | MSSV | Vai trò | Đóng góp chính |
@@ -62,13 +57,29 @@ Ba ca abstention gồm BLURRY (ảnh thùng mờ nặng), OCCLUDED (thẻ đen c
 
 ## 4. Region IoU & Decision Accuracy
 
-TODO: bảng per-image (IoU, IoU@0.5, decision, gold, strict joint) cho damage / pod / invoice;
-báo riêng mIoU, IoU@0.5, Decision Accuracy và Strict Joint Pass (kèm 95% Wilson CI).
-Tuỳ chọn — bảng 2×2 (đếm số ảnh main), ô "decision đúng nhưng bằng chứng sai" là lỗi nguy hiểm nhất vì nhìn như đúng (TODO: thay tên ô bằng số ảnh, xoá chữ TODO khi điền):
+Chạy `python src/run_lab.py main` trên endpoint thật (mặc định notebook `max_pixels = 401408`, ảnh được server thu về 768×512 hoặc 512×768), rồi `python src/run_lab.py report`. Cả 3 dòng `predictions_main.jsonl` hợp lệ theo `prediction_errors`, không dòng nào phải sửa bởi `enforce_consistency` (`consistency_fix = null`).
+
+| image_id | category | handwriting | pred_box_norm1000 | gold_box_norm1000 | IoU | IoU@0.5 | decision | gold | strict joint | trace_id |
+|---|---|:---:|---|---|---:|:---:|---|---|:---:|---|
+| dmg_01 | damage | | `[302, 702, 722, 935]` | `[650, 885, 725, 945]` | 0.036 | ✗ | APPROVE | APPROVE | ✗ | `64c95357462742ab` |
+| inv_01 | invoice | yes | `[363, 500, 723, 634]` | `[385, 495, 695, 555]` | 0.342 | ✗ | APPROVE | APPROVE | ✗ | `e788f3ec90d54f9b` |
+| pod_01 | pod | | `[293, 512, 491, 865]` | `[300, 510, 535, 835]` | 0.729 | ✓ | APPROVE | APPROVE | ✓ | `1354b24f383a4c8b` |
+
+| Metric | Giá trị | 95% Wilson CI (N=3) |
+|---|---|---|
+| mIoU | 0.369 | — |
+| IoU@0.5 | 1/3 (0.33) | [0.06, 0.79] |
+| Decision Accuracy | 3/3 (1.00) | [0.44, 1.00] |
+| Strict Joint Pass (decision đúng VÀ IoU ≥ 0.5) | 1/3 (0.33) | [0.06, 0.79] |
+
+Bảng 2×2 (số ảnh main):
+
 | | Box đúng (IoU ≥ 0.5) | Box sai (IoU < 0.5) |
 |---|---|---|
-| Decision đúng | strict pass | **đúng quyết định, sai bằng chứng** |
-| Decision sai | đúng chỗ, sai kết luận | sai cả hai |
+| Decision đúng | 1 (`pod_01`) | **2 (`dmg_01`, `inv_01`) — đúng quyết định, sai bằng chứng** |
+| Decision sai | 0 | 0 |
+
+Nhận xét: model đúng quyết định ở cả 3 ảnh nhưng chỉ `pod_01` khoanh đúng bằng chứng. Hai ảnh còn lại rơi vào ô nguy hiểm nhất: kết luận nhìn như đúng nhưng vùng bằng chứng không khớp. Ở `dmg_01`, gold là lỗ rách nhỏ ở góc dưới-phải thùng (diện tích 0.45% ảnh), còn model khoanh gần trọn thùng carton (9.8% ảnh, rộng gấp ~22 lần); rationale "torn edges and missing flaps" mô tả cả thùng chứ không chỉ ra vị trí rách. Đây là cùng kiểu lỗi đã thấy ở bảng sweep (box chỉ thu hẹp về góc đúng khi lên 802816 pixel). Ca `inv_01` phân tích ở mục 7. Với N=3, khoảng Wilson rất rộng; số liệu chỉ minh hoạ, không đủ kết luận về hiệu năng production.
 
 ## 5. Correct Abstention
 
@@ -97,13 +108,26 @@ Hạn chế: đánh giá được thực hiện với $N=3$ nên khoảng tin c�
 
 ## 7. Handwriting Case
 
-TODO: chọn 1 ca liên quan chữ viết tay và GHI RÕ image_id cùng trace_id của nó (vd `inv_01`; ảnh này phải có
-has_handwriting=true trong gold.jsonl). Đính kèm overlay `overlays/<image_id>.png` (vd `![](overlays/inv_01.png)`);
-TA sẽ đối chiếu với overlay do script chấm tự vẽ. Mô tả bằng lời: gold box ở đâu, pred box ở đâu, model đọc ra gì.
-Phân tích nguyên nhân gốc: lỗi độ phân giải / lỗi ngôn ngữ (đọc sai) / lỗi grounding (khoanh lệch), có bằng chứng
-(raw_response, thử lại với max_pixels cao hơn, crop...). Nếu các ca đã kiểm tra đều thành công, báo cáo trung thực
-kết quả và giới hạn mẫu thử; không tạo hoặc bịa lỗi. Phân tích ca thành công có bằng chứng vẫn đáp ứng mục này.
-Main không có cờ `max_pixels`; dùng bảng sweep và `raw_response`, không sửa CLI để chạy lại.
+**Ca chọn:** `image_id = inv_01` (hoá đơn nhà hàng, `has_handwriting = true` trong `gold.jsonl`), **`trace_id = e788f3ec90d54f9b`** (stage `main`, model `Qwen/Qwen3-VL-4B-Instruct`).
+
+![](overlays/inv_01.png)
+
+**Đầu vào:** claim *"Customer requests reimbursement of 1090.00, in the same currency as this restaurant bill."*; evidence hint *"the bottom total field showing the handwritten amount, immediately above the circled repeated total"*. Ảnh gốc 2048×1365 (`sent_image_wh`), server thu về `processed_image_wh = 768×512`, 384 visual tokens (mặc định 401408, main không gửi `max_pixels`).
+
+**`raw_response` của model:**
+`{"bbox_2d": [363, 500, 723, 634], "rationale": "The handwritten total of 1090.00 is clearly visible and circled at the bottom of the invoice, matching the claimed amount.", "decision": "APPROVE", "abstain": false, "abstain_reason": null}`
+
+**Gold vs pred (overlay):**
+- Gold (xanh lá) `[385, 495, 695, 555]`: khoanh sát **dòng TOTAL** của bảng, nơi có tổng viết tay `1,090` ở cột tiền (31% chiều ngang × 6% chiều dọc → 1.86% diện tích ảnh).
+- Pred (đỏ) `[363, 500, 723, 634]`: bắt đầu gần đúng mép trên dòng TOTAL nhưng kéo dài xuống tới y = 634, bao luôn **số `1,090` viết tay được khoanh tròn** ở phần chân hoá đơn (4.82% diện tích ảnh, gấp ~2.6 lần gold).
+- Pred chứa ~92% diện tích gold (giao = 17 050 / gold = 18 600 đơn vị²), nhưng phần thừa phía dưới làm IoU chỉ còn **0.342 < 0.5** → strict joint ✗ dù decision **APPROVE khớp gold**.
+
+**Phân tích nguyên nhân gốc:**
+1. **Không phải lỗi ngôn ngữ / đọc sai.** Model đọc đúng giá trị `1090.00` và so khớp đúng với claim; quyết định APPROVE là đúng.
+2. **Lỗi grounding do bằng chứng xuất hiện hai lần.** Hoá đơn có hai bản của cùng con số viết tay: ở dòng TOTAL và ở vòng tròn bên dưới. Rationale nhắc rõ "circled at the bottom", tức model lấy cả bản khoanh tròn làm bằng chứng và khoanh một box gộp cả hai, trong khi quy ước gold chỉ khoanh trường TOTAL. Evidence hint có nhắc "immediately above the circled repeated total" nhưng model không tách được ranh giới này.
+3. **Độ phân giải là yếu tố phụ, chưa kiểm chứng được trên ca này.** Ở 768×512, dòng TOTAL chỉ cao khoảng 31 pixel và ảnh gốc hơi mờ, nên ranh giới giữa dòng TOTAL và vòng tròn dễ nhập lại. Bảng sweep (mục 3) cho thấy trên ảnh damage, box chỉ thu hẹp về đúng vùng khi tăng lên 802816 pixel (IoU 0.23); tuy nhiên main không có cờ `max_pixels` và nhóm không sửa CLI để chạy lại, nên **chưa có bằng chứng** rằng tăng ngân sách sẽ sửa được ca `inv_01`.
+
+**Rủi ro còn lại:** trong nghiệp vụ thật, box như thế này vẫn "trỏ đúng con số" với người duyệt nhưng thất bại theo tiêu chí IoU. Hướng giảm: prompt yêu cầu khoanh *một* trường TOTAL duy nhất, hoặc crop/zoom vùng chân hoá đơn trước khi hỏi box (xem BONUS). Đây là một ca đơn lẻ, N=1, không suy rộng.
 
 ## 8. Kết luận & hạn chế
 
