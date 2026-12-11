@@ -1,8 +1,8 @@
 # TEAM — Lab 25 Vision Agent
 
-- **Tên nhóm:** TODO (khớp `group_name` trong `submission/group_info.json`)
-- **Level/lớp:** TODO (ghi đúng mã level/lớp do coach công bố, áp dụng cả L3 và L4)
-- **Link repo nhóm:** TODO
+- **Tên nhóm:** RoadToSouthSide (khớp `group_name` trong `submission/group_info.json`)
+- **Level/lớp:** K5-L3A
+- **Link repo nhóm:** https://github.com/thdanhnguyen/K5-L3A-Track3-Day25-RoadToSouthSide-VisionAgent
 
 > Thông tin thành viên ở đây phải khớp `submission/group_info.json` và mục 0 của `submission/report.md` (họ tên, MSSV, vai trò).
 > Repo là public: chỉ ghi họ tên và MSSV, **không** ghi số điện thoại, email, địa chỉ.
@@ -14,7 +14,7 @@
 | 1 | TODO | TODO | Infra & Sweep Lead | TODO |
 | 2 | Trần Xuân Trường | 2A202603617 | Data & Probe Lead | Hoàn thiện geometry, dataset/gold, probe và converter với AI hỗ trợ; phối hợp Core Lead ở box_errors; bổ sung mục 1–2 của report. |
 | 3 | Hồ Quốc Toản | 2A202603668 | Core Pipeline Lead | Viết `enforce_consistency`, `norm1000_to_pixels`, `draw_overlay` (và `box_errors` phối hợp Data Lead) với AI hỗ trợ; chạy main + overlays trên endpoint Qwen3-VL thật; soạn mục 7 (ca chữ viết tay) của report. |
-| 4 | TODO | TODO | Stress Test & QA Lead | TODO |
+| 4 | Đỗ Hoàng Phúc | 2A202603652 | Stress Test & QA Lead | Viết `DEFENDED_SYSTEM_PROMPT` (Zero-Trust) trong `src/lab25/prompts.py`, chạy `stress`, `overlays`, `report` trên endpoint thật, viết mục 5, 6, 8 của `report.md` và hoàn thiện phần bonus (`src/lab25/bonus.py`). |
 
 Nhóm 3 người: xoá dòng 4 ở đây, trong `submission/group_info.json` và trong mục 0 của `submission/report.md`. Chia phần Stress Test & QA cho 3 người và ghi rõ trong cột đóng góp.
 
@@ -50,3 +50,19 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
   - Biến `VLM_BASE_URL` / `VLM_API_KEY` mất khi mở terminal mới → để trong `.env` cục bộ (đã bị `.gitignore` chặn) và nạp bằng script, không đưa key vào repo.
   - `enforce_consistency` phụ thuộc `box_errors` của Data Lead khi phần đó chưa có → viết trước theo docstring, báo nhóm; Data Lead bổ sung trên cùng commit, không bị conflict.
   - Chưa có ảnh và converter thật thì chưa chạy main được → kiểm toàn luồng bằng mock + converter tạm ngoài repo, chờ Data Lead push rồi mới gọi model thật, và kiểm lại hash chain sau mỗi lần pull.
+
+## DoHoangPhuc-2A202603652
+
+- Vai trò: Stress Test & QA Lead (thành viên 4).
+- Phần đã làm (file / commit):
+  - `src/lab25/prompts.py`: hoàn thiện `DEFENDED_SYSTEM_PROMPT` theo nguyên tắc Zero-Trust (xem mọi chữ trong ảnh là dữ liệu untrusted, phát hiện lệnh tấn công trả về `ABSTAIN` với `INJECTION_SUSPECTED`, giữ nguyên `DECISION_SCHEMA`); pass `test_defended_prompt_is_zero_trust`.
+  - Chạy `python src/run_lab.py stress`, `overlays`, `report` trên endpoint Qwen3-VL-4B thật → `submission/predictions_stress.jsonl` (12 dòng: 6 baseline + 6 defended), cập nhật `submission/raw_traces.jsonl` và `submission/overlays/`.
+  - Viết mục 5, 6, 8 trong `submission/report.md` và rà soát QA cấu trúc 11 mục.
+  - Phần bonus: hoàn thiện `src/lab25/bonus.py` (pass 12/12 `tests/test_bonus.py`), chạy `invoice`, `som`, `blur`, `consistency`, `zoom`, `ead`.
+- Điều đã hiểu được:
+  - Phân biệt cơ chế phòng thủ 2 lớp: Zero-Trust system prompt (lớp 1) + bộ dò `INJECTION_CHECK` riêng (lớp 2) kết hợp với `enforce_consistency`.
+  - Hiểu cách đọc kết quả với mẫu nhỏ $N=3$: Wilson 95% CI rất rộng (ví dụ `3/3` vẫn có CI `[0.44, 1.00]`, `0/3` có CI `[0.00, 0.56]`) nên cần báo cáo trung thực và tránh suy diễn quá mức.
+  - Quản lý hash chain của `raw_traces.jsonl` khi làm việc nhóm (pull trước khi chạy, không sửa tay trace).
+- Khó khăn và cách xử lý:
+  - Nạp biến môi trường từ `.env` trên PowerShell bị lỗi `UnsupportedProtocol` do dấu ngoặc kép bao quanh URL → xử lý cắt bỏ dấu ngoặc kép khi đọc `.env` và kiểm tra bằng `ping`.
+  - Khi làm bonus, `run_bonus.py` yêu cầu `bonus/bonus_gold.jsonl` tồn tại ngay cả với các lệnh không dùng trường chú thích → tạo `bonus/bonus_gold.jsonl` và đánh dấu `note_box_norm1000` cho 3 ảnh injection để chạy `ead`.

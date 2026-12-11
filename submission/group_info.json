@@ -1,9 +1,9 @@
 {
-  "group_name": "TODO",
+  "group_name": "RoadToSouthSide",
   "members": [
     {"name": "TODO", "student_id": "TODO", "role": "Infra & Sweep Lead"},
     {"name": "Trần Xuân Trường", "student_id": "2A202603617", "role": "Data & Probe Lead"},
     {"name": "Hồ Quốc Toản", "student_id": "2A202603668", "role": "Core Pipeline Lead"},
-    {"name": "TODO", "student_id": "TODO", "role": "Stress Test & QA Lead"}
+    {"name": "Đỗ Hoàng Phúc", "student_id": "2A202603652", "role": "Stress Test & QA Lead"}
   ]
 }
