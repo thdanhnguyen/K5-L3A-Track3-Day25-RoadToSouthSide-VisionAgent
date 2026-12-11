@@ -14,7 +14,7 @@
 |---|---|---|---|
 | TODO | TODO | Infra & Sweep Lead | TODO |
 | Trần Xuân Trường | 2A202603617 | Data & Probe Lead | Hoàn thiện geometry, dataset/gold, probe/converter với AI hỗ trợ; phối hợp Core Lead ở box_errors; bổ sung mục 1–2. |
-| TODO | TODO | Core Pipeline Lead | TODO |
+| Hồ Quốc Toản | 2A202603668 | Core Pipeline Lead | Viết enforce_consistency, norm1000_to_pixels, draw_overlay (và box_errors phối hợp Data Lead) với AI hỗ trợ; chạy main + overlays trên endpoint thật; soạn mục 7. |
 | TODO | TODO | Stress Test & QA Lead | TODO |
 
 ## 1. Dataset (BYOD)
