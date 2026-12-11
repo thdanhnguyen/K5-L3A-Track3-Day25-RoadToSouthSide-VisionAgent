@@ -1,7 +1,7 @@
 # Lab 25 — Báo cáo nhóm: Decision-with-Region Evidence (Qwen3-VL-4B host trên Colab T4)
 
 **Nhóm:** RoadToSouthSide  
-**Model & hạ tầng:** `Qwen/Qwen3-VL-4B-Instruct`, endpoint nhóm tương thích OpenAI qua ngrok; đã ping và chạy probe thật. Cấu hình GPU/quantization cần Infra Lead xác nhận.
+**Model & hạ tầng:** `Qwen/Qwen3-VL-4B-Instruct` (4-bit quantization) host trên Google Colab GPU T4 bằng `src/Colab_Host_Qwen3_VL_4B_T4.ipynb`, mở endpoint tương thích OpenAI qua tunnel ngrok; đã ping (`pong`) và chạy probe, sweep, main, stress thật.
 
 > Gợi ý: chạy `python src/run_lab.py report` để sinh `outputs/metrics_auto.md`, rồi copy bảng số vào các mục bên dưới.
 > Script chấm của TA tự tính lại mọi metric từ file — số trong báo cáo phải khớp. Dòng có chữ TODO không được tính.
@@ -12,7 +12,7 @@
 
 | Thành viên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|
-| TODO | TODO | Infra & Sweep Lead | TODO |
+| Nguyễn Thành Danh | 2A202603493 | Infra & Sweep Lead | Host `Qwen/Qwen3-VL-4B-Instruct` (4-bit) trên Colab T4 qua `src/Colab_Host_Qwen3_VL_4B_T4.ipynb` + ngrok; hoàn thiện `find_sweet_spot` (`src/lab25/sweep.py`); chạy Bước 4 Token-Budget Sweep (`submission/token_sweep.csv`) và viết mục 3. |
 | Trần Xuân Trường | 2A202603617 | Data & Probe Lead | Hoàn thiện geometry, dataset/gold, probe/converter với AI hỗ trợ; phối hợp Core Lead ở box_errors; bổ sung mục 1–2. |
 | Hồ Quốc Toản | 2A202603668 | Core Pipeline Lead | Viết enforce_consistency, norm1000_to_pixels, draw_overlay (và box_errors phối hợp Data Lead) với AI hỗ trợ; chạy main + overlays trên endpoint thật; soạn mục 7. |
 | Đỗ Hoàng Phúc | 2A202603652 | Stress Test & QA Lead | Viết `DEFENDED_SYSTEM_PROMPT` (Zero-Trust), chạy `stress`, `overlays`, `report` trên endpoint thật; viết mục 5, 6, 8 và rà soát QA trước khi nộp. |
@@ -48,9 +48,17 @@ Ba ca abstention gồm BLURRY (ảnh thùng mờ nặng), OCCLUDED (thẻ đen c
 
 ## 3. Token-Budget Sweep
 
-TODO: bảng token_sweep.csv; nhận xét max_pixels → visual_tokens / latency / memory.
-**Sweet spot** = max_pixels thấp nhất mà box hư hại còn sống (IoU ≥ 0.5). Đây là cấu hình nhóm khuyến nghị.
-Main và stress không gửi max_pixels, nên các prediction đó chạy ở mặc định của notebook (401408).
+Đã chạy `python src/run_lab.py sweep` trên ảnh `sweep_damage` (4096×2731, `gold_box_norm1000 = [645, 675, 710, 750]`, vùng rách nhỏ ở góc dưới-phải thùng carton) qua endpoint thật `Qwen/Qwen3-VL-4B-Instruct` với 4 mức `max_pixels` mặc định:
+
+| max_pixels | visual_tokens | latency_ms | peak_memory_mb | pred_box_norm1000 | iou_damage | box_survived | trace_id |
+|---:|---:|---:|---:|---|---:|:---:|---|
+| 100352 | 96 | 5410.2 | 4905.7 | `[300, 346, 700, 819]` | 0.0217 | False | `f555d1dc6189475a` |
+| 200704 | 187 | 4773.4 | 4929.5 | `[309, 340, 659, 459]` | 0.0000 | False | `343c5bf8dcd74e34` |
+| 401408 | 384 | 5128.3 | 4982.3 | `[281, 343, 703, 817]` | 0.0217 | False | `335f534023084f1f` |
+| 802816 | 748 | 6173.5 | 5107.6 | `[650, 689, 816, 777]` | 0.2313 | False | `fd7c8eb320f94d18` |
+
+- **Quan hệ `max_pixels` → `visual_tokens` / `latency_ms` / `peak_memory_mb`:** Số `visual_tokens` tăng gần tuyến tính gấp đôi theo từng bậc ngân sách (`96 → 187 → 384 → 748`). VRAM đỉnh (`peak_memory_mb`) tăng ổn định từ `4905.7 MB` lên `5107.6 MB` (+201.9 MB) và không gặp OOM trên Colab T4. Độ trễ (`latency_ms`) dao động từ `4773.4 ms` đến `6173.5 ms` (mức đầu `100352` cao hơn `200704` do warm-up ban đầu, sau đó tăng dần khi tăng token lên `748`).
+- **Chất lượng grounding & Sweet spot:** Hàm `find_sweet_spot` trả về **`None`** vì cả 4 mức đều chưa đạt ngưỡng `IoU ≥ 0.5`. Ở ba mức đầu (`100352`–`401408`), model khoanh rộng cả thùng hàng (`IoU ≤ 0.0217`); chỉ khi lên `802816` (`748` visual tokens), model mới định vị được đúng khu vực góc dưới-phải (`[650, 689, 816, 777]`, `IoU = 0.2313`) nhưng box vẫn còn hơi rộng về phía phải so với vết rách nhỏ (~0.49% diện tích ảnh). Với các vùng hư hại nhỏ tương tự, nhóm khuyến nghị ngân sách tối thiểu `802816` (hoặc kết hợp crop/zoom). Lưu ý `main` và `stress` không gửi `max_pixels`, nên các prediction đó chạy ở mức mặc định của notebook (`401408`).
 
 ## 4. Region IoU & Decision Accuracy
 

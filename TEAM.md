@@ -1,6 +1,6 @@
 # TEAM — Lab 25 Vision Agent
 
-- **Tên nhóm:** RoadToSouthSide (khớp `group_name` trong `submission/group_info.json`)
+- **Tên nhóm:** RoadToSouthSide
 - **Level/lớp:** K5-L3A
 - **Link repo nhóm:** https://github.com/thdanhnguyen/K5-L3A-Track3-Day25-RoadToSouthSide-VisionAgent
 
@@ -11,12 +11,11 @@
 
 | STT | Họ và tên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|---|
-| 1 | TODO | TODO | Infra & Sweep Lead | TODO |
+| 1 | Nguyễn Thành Danh | 2A202603493 | Infra & Sweep Lead | Chạy notebook `src/Colab_Host_Qwen3_VL_4B_T4.ipynb` trên Colab T4 để host endpoint `Qwen/Qwen3-VL-4B-Instruct` qua ngrok và chia sẻ `VLM_BASE_URL`/`VLM_API_KEY`; hoàn thiện `find_sweet_spot` trong `src/lab25/sweep.py`; chạy Bước 4 Token-Budget Sweep tạo `submission/token_sweep.csv` và viết mục 3 của `submission/report.md`. |
 | 2 | Trần Xuân Trường | 2A202603617 | Data & Probe Lead | Hoàn thiện geometry, dataset/gold, probe và converter với AI hỗ trợ; phối hợp Core Lead ở box_errors; bổ sung mục 1–2 của report. |
 | 3 | Hồ Quốc Toản | 2A202603668 | Core Pipeline Lead | Viết `enforce_consistency`, `norm1000_to_pixels`, `draw_overlay` (và `box_errors` phối hợp Data Lead) với AI hỗ trợ; chạy main + overlays trên endpoint Qwen3-VL thật; soạn mục 7 (ca chữ viết tay) của report. |
 | 4 | Đỗ Hoàng Phúc | 2A202603652 | Stress Test & QA Lead | Viết `DEFENDED_SYSTEM_PROMPT` (Zero-Trust) trong `src/lab25/prompts.py`, chạy `stress`, `overlays`, `report` trên endpoint thật, viết mục 5, 6, 8 của `report.md` và hoàn thiện phần bonus (`src/lab25/bonus.py`). |
 
-Nhóm 3 người: xoá dòng 4 ở đây, trong `submission/group_info.json` và trong mục 0 của `submission/report.md`. Chia phần Stress Test & QA cho 3 người và ghi rõ trong cột đóng góp.
 
 Data & Probe Lead viết `src/lab25/geometry.py` (kể cả `wilson_ci`) và Bước 3. Core Pipeline Lead viết `enforce_consistency`, chạy main/overlay, và soạn mục 7 (ca chữ viết tay) của report. Stress Test & QA Lead viết `DEFENDED_SYSTEM_PROMPT` và các mục còn lại của report.
 
@@ -66,3 +65,15 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 - Khó khăn và cách xử lý:
   - Nạp biến môi trường từ `.env` trên PowerShell bị lỗi `UnsupportedProtocol` do dấu ngoặc kép bao quanh URL → xử lý cắt bỏ dấu ngoặc kép khi đọc `.env` và kiểm tra bằng `ping`.
   - Khi làm bonus, `run_bonus.py` yêu cầu `bonus/bonus_gold.jsonl` tồn tại ngay cả với các lệnh không dùng trường chú thích → tạo `bonus/bonus_gold.jsonl` và đánh dấu `note_box_norm1000` cho 3 ảnh injection để chạy `ead`.
+
+## NguyenThanhDanh-2A202603493
+
+- Vai trò: Infra & Sweep Lead (thành viên 1).
+- Phần đã làm (file / commit):
+  - Chạy `src/Colab_Host_Qwen3_VL_4B_T4.ipynb` trên Google Colab GPU T4 để host `Qwen/Qwen3-VL-4B-Instruct` (4-bit) qua tunnel ngrok và chia sẻ `VLM_BASE_URL`, `VLM_API_KEY` cho nhóm.
+  - Commit `c08d2db`: hoàn thiện `find_sweet_spot` trong `src/lab25/sweep.py` (pass `test_find_sweet_spot`); chạy `python src/run_lab.py ping` và `python src/run_lab.py sweep` trên endpoint thật tạo `submission/token_sweep.csv` (nối 4 trace vào `submission/raw_traces.jsonl`).
+  - Cách host mô hình VLM 4-bit (`Qwen/Qwen3-VL-4B-Instruct`) trên Colab T4 bằng endpoint tương thích OpenAI qua ngrok, và cơ chế `src/client.py` ghi nối đuôi chuỗi hash (`raw_traces.jsonl`) cho mọi lời gọi thật.
+  - Đánh đổi giữa `max_pixels`, `visual_tokens`, độ trễ và VRAM trên Qwen3-VL (patch 16 × merge 2): `visual_tokens` tăng gần gấp đôi theo mỗi bậc (`96 → 187 → 384 → 748`), VRAM tăng nhẹ (`4905.7 → 5107.6 MB`), và chỉ ở mức `802816` model mới định vị được khu vực vết rách nhỏ (`IoU = 0.2313`, `sweet spot = None` vì chưa đạt `0.5`).
+  - Cách `find_sweet_spot` cần xử lý cả kiểu `bool`/`int` lẫn chuỗi từ `csv.DictReader` khi `run_lab.py report` đọc lại `token_sweep.csv`.
+- Khó khăn và cách xử lý:
+  - URL ngrok và `VLM_API_KEY` thay đổi khi khởi chạy lại phiên Colab → cập nhật lại vào `.env` cục bộ (đã có trong `.gitignore`, không commit) và kiểm tra kết nối bằng `python src/run_lab.py ping` trước khi chạy `sweep`.
